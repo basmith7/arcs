@@ -22,6 +22,7 @@
 
 import type { Action, Continue, DieType, GameState } from '@arcs/engine'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { dieArt } from '../dice-art.js'
 import { store } from '../store.js'
@@ -346,10 +347,17 @@ function DiceGather({
     Math.max(0, ...rolls.map((a) => Number(a[key])))
 
   const cap = { Skirmish: maxOf('skirmish'), Assault: maxOf('assault'), Raid: maxOf('raid') }
-  const [pool, setPool] = useState<Record<DieType, number>>({ Skirmish: 1, Assault: 0, Raid: 0 })
+  // Every Skirmish die allowed: they never hit the roller, so the full pool is the risk-free start.
+  // Starting at one die let an untouched Roll go short (live game 158107d8, 2026-11-30).
+  const [pool, setPool] = useState<Record<DieType, number>>({ Skirmish: cap.Skirmish, Assault: 0, Raid: 0 })
 
   const total = pool.Skirmish + pool.Assault + pool.Raid
   const chosen = byCombo.get(`${pool.Skirmish}/${pool.Assault}/${pool.Raid}`)
+  // Set while "Roll 1 die? You can roll up to 2." waits on an answer.
+  const [short, setShort] = useState<string | null>(null)
+  const roll = (): void => {
+    if (chosen) store.apply(chosen, { warned: true })
+  }
 
   const bump = (die: DieType, delta: number): void => {
     setPool((p) => {
@@ -404,13 +412,51 @@ function DiceGather({
         <button
           className="da-confirm"
           disabled={chosen === undefined}
-          onClick={() => chosen && store.apply(chosen, { warned: true })}
+          onClick={() => {
+            const ask = shortPoolQuestion(total, maxTotal)
+            if (ask === null) roll()
+            else setShort(ask)
+          }}
         >
           Roll
         </button>
       </div>
+
+      {/* Fewer dice than ships is legal (it dodges Assault self-hits), but usually a slip on the
+          steppers. Same look as RiskyMove's question; Back has focus because this exists to catch
+          a slip. */}
+      {short === null
+        ? null
+        : createPortal(
+            <div className="risky-backdrop" role="presentation">
+              <section className="end-turn risky" role="alertdialog" aria-label={short}>
+                <h3 className="end-turn-title">{short}</h3>
+                <div className="end-turn-actions">
+                  <button className="ghost" onClick={() => setShort(null)} autoFocus>
+                    Back
+                  </button>
+                  <button
+                    className="end-turn-send"
+                    onClick={() => {
+                      setShort(null)
+                      roll()
+                    }}
+                  >
+                    Roll {total} {total === 1 ? 'die' : 'dice'}
+                  </button>
+                </div>
+              </section>
+            </div>,
+            document.body,
+          )}
     </>
   )
+}
+
+/** The question to ask before rolling `total` of an allowed `max` dice, or null when it is all of them. */
+export function shortPoolQuestion(total: number, max: number): string | null {
+  if (total >= max) return null
+  return `Roll ${total} ${total === 1 ? 'die' : 'dice'}? You can roll up to ${max}.`
 }
 
 // --- target chooser --------------------------------------------------------
