@@ -1,5 +1,5 @@
 # Multi-stage: build the site and bundle the server, then ship only the runtime pieces.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/engine/package.json packages/engine/
@@ -11,7 +11,7 @@ COPY . .
 # build:site sets VITE_MULTIPLAYER_URL to "" = same origin (apps/web/src/multiplayer/config.ts).
 RUN npm run build:site && npm run build --workspace @arcs/server-node
 
-FROM node:24-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3070 \

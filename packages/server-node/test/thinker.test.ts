@@ -34,7 +34,7 @@ beforeAll(async () => {
     bundle: true,
     platform: 'node',
     format: 'esm',
-    target: 'node24',
+    target: 'node26',
     outfile: join(dir, 'bot-worker.js'),
     logLevel: 'silent',
   })
