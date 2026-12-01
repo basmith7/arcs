@@ -347,7 +347,9 @@ function DiceGather({
     Math.max(0, ...rolls.map((a) => Number(a[key])))
 
   const cap = { Skirmish: maxOf('skirmish'), Assault: maxOf('assault'), Raid: maxOf('raid') }
-  const [pool, setPool] = useState<Record<DieType, number>>({ Skirmish: 1, Assault: 0, Raid: 0 })
+  // Every Skirmish die allowed: they never hit the roller, so the full pool is the risk-free start.
+  // Starting at one die let an untouched Roll go short (live game 158107d8, 2026-11-30).
+  const [pool, setPool] = useState<Record<DieType, number>>({ Skirmish: cap.Skirmish, Assault: 0, Raid: 0 })
 
   const total = pool.Skirmish + pool.Assault + pool.Raid
   const chosen = byCombo.get(`${pool.Skirmish}/${pool.Assault}/${pool.Raid}`)
@@ -420,9 +422,9 @@ function DiceGather({
         </button>
       </div>
 
-      {/* Fewer dice than ships is legal (it dodges Assault self-hits), but the pool starts at one
-          Skirmish die, so pressing Roll untouched is the usual way to roll short by mistake. Same
-          look as RiskyMove's question; Back has focus because this exists to catch a slip. */}
+      {/* Fewer dice than ships is legal (it dodges Assault self-hits), but usually a slip on the
+          steppers. Same look as RiskyMove's question; Back has focus because this exists to catch
+          a slip. */}
       {short === null
         ? null
         : createPortal(
