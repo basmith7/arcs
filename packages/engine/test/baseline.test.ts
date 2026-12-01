@@ -152,8 +152,15 @@ describe('the frozen baseline', () => {
  * refunding Cancel, which bots never take, where it was a "Done" that spent the resource. Only
  * seed 0 moved. Values before: [35,16,18], [47,13,19], [21,18,37].
  */
+/*
+ * Re-recorded for paying from the cheapest slot — the usual rules-fix exception;
+ * `weightsMatchBaseline` still passes. A payment used to take the first token of its resource in
+ * slot order, which is the 3-key slot, leaving the cheap-to-raid ones behind; it now takes the
+ * token in the cheapest slot. Only seed 2 moved. Values before: [35,28,13], [47,13,19],
+ * [21,18,37].
+ */
 const GOLDEN = [
   [35, 28, 13],
-  [47, 13, 19],
+  [35, 6, 24],
   [21, 18, 37],
 ]
