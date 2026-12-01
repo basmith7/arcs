@@ -55,6 +55,7 @@ import {
   openSlots,
   parseResourceToken,
   slotCapacity,
+  payingToken,
   spendToken,
   RESOURCES,
   countResource,
@@ -190,19 +191,19 @@ const PreludeSpend = (
   action: StandardAction,
   suit: Suit,
   pips: number,
-): Action => ({ type: 'turn/prelude-spend', faction, resource, action, suit, pips })
+): Action => ({ type: 'turn/prelude-spend', faction, resource, action, suit, pips, cheapest: true })
 const PreludeBattleOption = (
   faction: FactionId,
   resource: Resource,
   suit: Suit,
   pips: number,
-): Action => ({ type: 'turn/prelude-battle', faction, resource, suit, pips })
+): Action => ({ type: 'turn/prelude-battle', faction, resource, suit, pips, cheapest: true })
 const PreludeDiscard = (
   faction: FactionId,
   resource: Resource,
   suit: Suit,
   pips: number,
-): Action => ({ type: 'turn/prelude-discard', faction, resource, suit, pips })
+): Action => ({ type: 'turn/prelude-discard', faction, resource, suit, pips, cheapest: true })
 const EndPrelude = (faction: FactionId, suit: Suit, pips: number): Action => ({
   type: 'turn/prelude-done',
   faction,
@@ -660,17 +661,22 @@ function performSeize(
 
 // --- prelude ---------------------------------------------------------------
 
-/** One spendable token of `r` in the faction's usable slots, if any. */
-function tokenOf(state: GameState, faction: FactionId, r: Resource): string | undefined {
-  const capacity = slotsOf(state, faction)
-  return heldTokens(state.resources, capacity).find(
-    (id) => parseResourceToken(id).resource === r,
-  )
+/**
+ * One spendable token of `r` in the faction's usable slots, if any. `cheapest` takes it from the
+ * slot dearest to raid last (`payingToken`); actions journaled before that fix lack the flag.
+ */
+function tokenOf(
+  state: GameState,
+  faction: FactionId,
+  r: Resource,
+  cheapest = false,
+): string | undefined {
+  return payingToken(state.resources, slotsOf(state, faction), r, cheapest)
 }
 
 /** Pay one token of `r` back to the supply. Throws rather than silently granting a freebie. */
-function paying(state: GameState, faction: FactionId, r: Resource): GameState {
-  const token = tokenOf(state, faction, r)
+function paying(state: GameState, faction: FactionId, r: Resource, cheapest: boolean): GameState {
+  const token = tokenOf(state, faction, r, cheapest)
   if (token === undefined) throw new Error(`${faction} has no ${r} to spend`)
   return { ...state, resources: spendToken(state.resources, token) }
 }
@@ -727,6 +733,7 @@ function performPrelude(
    */
   const guild: Action[] = guildPreludes(state, faction).map((g) => ({
     ...g,
+    ...(g.kind === 'relic-fence' ? { cheapest: true } : {}),
     type: 'turn/prelude-guild',
     ability: g.kind,
     faction,
@@ -802,6 +809,7 @@ function performPrelude(
           faction,
           spend,
           gain,
+          cheapest: true,
           suit,
           pips,
           label: `Tycoon's Charm — trade ${spend} for ${gain}`,
@@ -978,7 +986,7 @@ function performGuildPrelude(state: GameState, action: Action): RuleResult {
        * secured, and `usedThisTurn` is the printed limit. Deliberately not `spent`.
        */
       const give = action['spend'] as Resource
-      let next = paying(state, faction, give)
+      let next = paying(state, faction, give, action['cheapest'] === true)
       const capacity = slotsOf(next, faction)
       const got = gain(next.resources, capacity, 'Relic', ResourceSlot.overflow(faction))
       next = {
@@ -1205,13 +1213,14 @@ function performPreludeSpend(
   action: StandardAction,
   suit: Suit,
   pips: number,
+  cheapest: boolean,
 ): RuleResult {
-  const next = paying(state, faction, resource)
+  const next = paying(state, faction, resource, cheapest)
   /*
    * The return carries what was paid and where it sat, so a Cancel on the action's opening picker
    * can put it back (`refundPip`). Nothing else reads the two fields: the Prelude ignores them.
    */
-  const token = tokenOf(state, faction, resource)!
+  const token = tokenOf(state, faction, resource, cheapest)!
   const back: Action = { ...Prelude(faction, suit, pips), paid: token, from: locationOf(state.resources, token) }
   return {
     state: { ...next, log: [...next.log, `${faction} spent ${resource} in Prelude for ${action}`] },
@@ -1240,8 +1249,9 @@ function performPreludeBattleOption(
   resource: Resource,
   suit: Suit,
   pips: number,
+  cheapest: boolean,
 ): RuleResult {
-  const next = paying(state, faction, resource)
+  const next = paying(state, faction, resource, cheapest)
   return {
     state: {
       ...next,
@@ -1258,8 +1268,9 @@ function performPreludeDiscard(
   resource: Resource,
   suit: Suit,
   pips: number,
+  cheapest: boolean,
 ): RuleResult {
-  const next = paying(state, faction, resource)
+  const next = paying(state, faction, resource, cheapest)
   return {
     state: { ...next, log: [...next.log, `${faction} discarded ${resource}`] },
     continue: C.then(Prelude(faction, suit, pips)),
@@ -1948,6 +1959,7 @@ export const TurnModule: RuleModule = {
           action['action'] as StandardAction,
           action['suit'] as Suit,
           action['pips'] as number,
+          action['cheapest'] === true,
         )
       case 'turn/prelude-battle':
         return performPreludeBattleOption(
@@ -1956,6 +1968,7 @@ export const TurnModule: RuleModule = {
           action['resource'] as Resource,
           action['suit'] as Suit,
           action['pips'] as number,
+          action['cheapest'] === true,
         )
       case 'turn/prelude-guild':
         return performGuildPrelude(state, action)
@@ -1966,6 +1979,7 @@ export const TurnModule: RuleModule = {
           action['resource'] as Resource,
           action['suit'] as Suit,
           action['pips'] as number,
+          action['cheapest'] === true,
         )
       case 'turn/prelude-tycoon': {
         const faction = action['faction'] as FactionId
@@ -1995,9 +2009,7 @@ export const TurnModule: RuleModule = {
         const spend = action['spend'] as Resource
         const want = action['gain'] as Resource
         const slots = slotsOf(state, faction)
-        const token = heldTokens(state.resources, slots).find(
-          (t) => parseResourceToken(t).resource === spend,
-        )
+        const token = payingToken(state.resources, slots, spend, action['cheapest'] === true)
         if (token === undefined) return { state, continue: C.then(Prelude(faction, suit, pips)) }
         const after = gain(spendToken(state.resources, token), slots, want, ResourceSlot.overflow(faction))
         const next: GameState = {

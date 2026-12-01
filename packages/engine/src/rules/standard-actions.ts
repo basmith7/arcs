@@ -47,6 +47,7 @@ import {
   openSlots,
   overflowTokens,
   supplyOf,
+  payingToken,
   spendToken,
 } from '../resources.js'
 import type { GameState } from '../state.js'
@@ -1461,6 +1462,7 @@ function offerBuild(state: GameState, faction: FactionId, then: PipReturn): Cont
         ...BuildPiece(faction, 'City', s, then),
         cloud: true,
         pay: cloud,
+        cheapest: true,
         faction,
         label: `Build Cloud City in ${s} (pay ${cloud})`,
       })
@@ -1580,6 +1582,7 @@ function performBuild(
   cloud?: boolean,
   pay?: Resource,
   annex?: string,
+  cheapest = false,
 ): RuleResult {
   const id = reservePiece(state, faction, piece)
   if (id === undefined) {
@@ -1590,7 +1593,7 @@ function performBuild(
   }
   let resources = state.resources
   if (cloud === true && pay !== undefined) {
-    const token = tokenOfResource(state, faction, pay)
+    const token = payingToken(state.resources, slotsOf(state, faction), pay, cheapest)
     if (token === undefined) {
       return {
         state: { ...state, log: [...state.log, `${faction} had no ${pay} to pay for a Cloud City`] },
@@ -2529,7 +2532,7 @@ const TradeGive = (
   take: Resource,
   give: Resource,
   then: PipReturn,
-): Action => ({ type: 'action/trade', faction, rival, take, give, then })
+): Action => ({ type: 'action/trade', faction, rival, take, give, then, cheapest: true })
 
 /**
  * Abduct (Court Enforcers, on Battle): take **every** rival agent off one court card into
@@ -2604,14 +2607,11 @@ function performTrade(
   take: Resource,
   give: Resource,
   then: PipReturn,
+  cheapest: boolean,
 ): RuleResult {
   const rivalSlots = slotsOf(state, rival)
-  const takeToken = heldTokens(state.resources, rivalSlots).find(
-    (id) => parseResourceToken(id).resource === take,
-  )
-  const giveToken = heldTokens(state.resources, slotsOf(state, faction)).find(
-    (id) => parseResourceToken(id).resource === give,
-  )
+  const takeToken = payingToken(state.resources, rivalSlots, take, cheapest)
+  const giveToken = payingToken(state.resources, slotsOf(state, faction), give, cheapest)
   if (takeToken === undefined || giveToken === undefined) {
     return { state, continue: C.then(then as Action) }
   }
@@ -2880,6 +2880,7 @@ export const StandardActionsModule: RuleModule = {
           action['cloud'] as boolean | undefined,
           action['pay'] as Resource | undefined,
           action['annex'] as string | undefined,
+          action['cheapest'] === true,
         )
       case 'action/lore-sprint':
         return performSprint(
@@ -2956,6 +2957,7 @@ export const StandardActionsModule: RuleModule = {
           action['take'] as Resource,
           action['give'] as Resource,
           action['then'] as PipReturn,
+          action['cheapest'] === true,
         )
       case 'action/pressgang':
         return performPressgang(

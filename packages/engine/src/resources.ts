@@ -125,6 +125,35 @@ export function heldTokens(tracker: Tracker, slots: readonly LocationId[]): Enti
   return slots.flatMap((s) => [...contentsOf(tracker, s)])
 }
 
+/**
+ * Which held token of `r` a payment takes.
+ *
+ * Tokens of one resource are identical except for where they sit, and where they sit is what a
+ * raider pays to take them (`slotKeys`). So a payment takes the token in the cheapest slot and
+ * leaves the dear ones filled: live game 158107d8 spent red's Relic out of the 3-key slot and left
+ * the 1-key ones for blue's fleet.
+ *
+ * `cheapest` is false only for journal entries recorded before the fix, which took the first token
+ * in slot order; replaying them that way keeps old games exactly as they were played.
+ */
+export function payingToken(
+  tracker: Tracker,
+  slots: readonly LocationId[],
+  r: Resource,
+  cheapest: boolean,
+): EntityId | undefined {
+  let best: { token: EntityId; keys: number } | undefined
+  for (const slot of slots) {
+    for (const token of contentsOf(tracker, slot)) {
+      if (parseResourceToken(token).resource !== r) continue
+      if (!cheapest) return token
+      const keys = slotKeys(slot)
+      if (best === undefined || keys < best.keys) best = { token, keys }
+    }
+  }
+  return best?.token
+}
+
 /** Count tokens of one resource across those slots. For scoring. */
 export function countResource(
   tracker: Tracker,
