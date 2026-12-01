@@ -22,6 +22,7 @@
 
 import type { Action, Continue, DieType, GameState } from '@arcs/engine'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { dieArt } from '../dice-art.js'
 import { store } from '../store.js'
@@ -350,6 +351,11 @@ function DiceGather({
 
   const total = pool.Skirmish + pool.Assault + pool.Raid
   const chosen = byCombo.get(`${pool.Skirmish}/${pool.Assault}/${pool.Raid}`)
+  // Set while "Roll 1 die? You can roll up to 2." waits on an answer.
+  const [short, setShort] = useState<string | null>(null)
+  const roll = (): void => {
+    if (chosen) store.apply(chosen, { warned: true })
+  }
 
   const bump = (die: DieType, delta: number): void => {
     setPool((p) => {
@@ -404,13 +410,51 @@ function DiceGather({
         <button
           className="da-confirm"
           disabled={chosen === undefined}
-          onClick={() => chosen && store.apply(chosen, { warned: true })}
+          onClick={() => {
+            const ask = shortPoolQuestion(total, maxTotal)
+            if (ask === null) roll()
+            else setShort(ask)
+          }}
         >
           Roll
         </button>
       </div>
+
+      {/* Fewer dice than ships is legal (it dodges Assault self-hits), but the pool starts at one
+          Skirmish die, so pressing Roll untouched is the usual way to roll short by mistake. Same
+          look as RiskyMove's question; Back has focus because this exists to catch a slip. */}
+      {short === null
+        ? null
+        : createPortal(
+            <div className="risky-backdrop" role="presentation">
+              <section className="end-turn risky" role="alertdialog" aria-label={short}>
+                <h3 className="end-turn-title">{short}</h3>
+                <div className="end-turn-actions">
+                  <button className="ghost" onClick={() => setShort(null)} autoFocus>
+                    Back
+                  </button>
+                  <button
+                    className="end-turn-send"
+                    onClick={() => {
+                      setShort(null)
+                      roll()
+                    }}
+                  >
+                    Roll {total} {total === 1 ? 'die' : 'dice'}
+                  </button>
+                </div>
+              </section>
+            </div>,
+            document.body,
+          )}
     </>
   )
+}
+
+/** The question to ask before rolling `total` of an allowed `max` dice, or null when it is all of them. */
+export function shortPoolQuestion(total: number, max: number): string | null {
+  if (total >= max) return null
+  return `Roll ${total} ${total === 1 ? 'die' : 'dice'}? You can roll up to ${max}.`
 }
 
 // --- target chooser --------------------------------------------------------
