@@ -35,7 +35,7 @@
     "lab:ui": "vite-node scripts/lab-ui-serve.ts"
   },
   "devDependencies": {
-    "typescript": "^5.6.0",
+    "typescript": "^7.0.2",
     "vitest": "^2.1.0"
   },
   "engines": {
