@@ -2851,6 +2851,33 @@ html.phone-portrait body {
   border-radius: 10px;
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
 }
+/* Two lines in the 52px `CardPreview` allows for them. */
+.log-preview-caption {
+  box-sizing: border-box;
+  width: 240px;
+  height: 46px;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0b0d13;
+  border: 1px solid var(--gold-dim);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.25;
+}
+.log-preview-caption span {
+  max-width: 100%;
+  padding: 0 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 11px;
+}
 @keyframes log-preview-in {
   from {
     opacity: 0;

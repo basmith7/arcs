@@ -2,6 +2,7 @@
 
 Moved from AGENTS.md on 2026-10-08. Newest first.
 
+- **v0.21.6** hovering a **played card** (lead, surpass, pivot, copy) stands it up at reading size beside the rail, with its suit and number in words, who played it and how, and "counts as 0" when it declared an ambition; a copy shows only its back. The same float as the log's card names (`CardPreview`), which now also stays clear of the header
 - **v0.21.5** no app change: the image runs on Node 26, the active LTS (`node:26-alpine`); `@types/node` and the esbuild targets follow, and `allowScripts` approves the esbuild and workerd binary installs
 - **v0.21.4** no app change: monthly dependency upkeep (#54): vite 8 with @vitejs/plugin-react 6, esbuild 0.28, TypeScript 7, ws 8.23, wrangler 4.169; React 19 and vitest 5 held (need source changes)
 - **v0.21.3** paying a resource takes the token in the **cheapest slot to raid** (it took the first in slot order, the 3-key one, leaving the cheap ones for raiders): Prelude spends, Relic Fence, Tycoon's Charm, Trade and Cloud City (#51; Irregular's discard is #53). Old journal entries replay as played. The battle dice pool opens at **every Skirmish die the ships allow** (was one), and rolling fewer dice than allowed asks first (#52)
