@@ -32,7 +32,7 @@ seat-scoped (`recap --seat` prints only that seat's hand; `advise` plays `hard`,
      in hand;
    - the runner-up when it was close.
 
-   If memory holds a standing plan for this game (`game-plan-<id prefix>`), weigh the line against
+   If `~/Projects/Vault-13/Projects/Arcs Game Plans.md` holds a plan for this game, weigh the line against
    it and call out where they diverge.
 
    The line is `hard`'s plan, so actions after a battle or a rival's reply may need rethinking at

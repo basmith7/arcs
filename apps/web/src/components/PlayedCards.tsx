@@ -6,15 +6,20 @@
  * Fed by `state.roundPlays`, so it shows the current round only and clears when the next
  * round starts, exactly like the physical board. Copied cards are shown face down, as they
  * are played in the real game.
+ *
+ * The cards lie on their side at rail size, which is where they are but not where they can be
+ * read: hovering one stands it up at reading size beside the rail, with its suit in words.
  */
 
+import { parseCardId } from '@arcs/engine'
 import type { GameState, RoundPlay } from '@arcs/engine'
+import { useState } from 'react'
 
 import { liveFlash, playedCardFlash } from '../turn-events.js'
 import { store, useTurnUi } from '../store.js'
 import { colorOf } from '../theme.js'
-import { CardFace } from './CardFace.js'
-import { smallArt } from '../assets.js'
+import { CardFace, actionArt, actionBack } from './CardFace.js'
+import { CardPreview } from './CardPreview.js'
 
 export function PlayedCards({ state }: { state: GameState }): JSX.Element {
   const lead = state.roundPlays.find((p) => p.kind === 'lead')
@@ -55,49 +60,85 @@ function Slot({
           <div className="slot-empty" />
         ) : (
           plays.map((p) => (
-            <div
+            <PlayedCard
               key={
                 flash?.value === p.cardId
                   ? `${p.faction}-${p.cardId}-evt-${flash.id}`
                   : `${p.faction}-${p.cardId}`
               }
-              className={`slot-card${flash?.value === p.cardId ? ' evt-flash' : ''}`}
-              style={{ borderColor: colorOf(p.faction) }}
-              title={`${store.nameOf(p.faction)} — ${p.kind}`}
-            >
-              {/* Card and token share one rotated frame, so the token sits on the card in
-                  its own coordinates — the 0 lands over the printed number. */}
-              <div className="slot-card-rot">
-                {p.kind === 'copy' ? (
-                  <img
-                    className="cardface"
-                    src={smallArt('game-assets/action/card-back.webp')}
-                    alt="face down"
-                  />
-                ) : (
-                  <CardFace cardId={p.cardId} />
-                )}
-                {p.cardId === zeroedCard ? (
-                  <div
-                    className="ambition-token"
-                    title="Ambition declared — this card counts as strength 0"
-                  >
-                    <span className="at-zero" />
-                    <span className="at-text">
-                      Ambition
-                      <br />
-                      Declared
-                    </span>
-                  </div>
-                ) : null}
-              </div>
-              <span className="slot-tag" style={{ background: colorOf(p.faction) }}>
-                {p.kind === 'copy' ? 'copy' : p.kind}
-              </span>
-            </div>
+              play={p}
+              zeroed={p.cardId === zeroedCard}
+              flashing={flash?.value === p.cardId}
+            />
           ))
         )}
       </div>
+    </div>
+  )
+}
+
+/** What the raised card says under its art. A Copy is face down, so it never names the card. */
+export function playedCaption(
+  play: RoundPlay,
+  zeroed: boolean,
+  who: string,
+): { title: string; detail: string } {
+  const card = parseCardId(play.cardId)
+  const name = `${card.suit} ${card.strength}${zeroed ? ' (counts as 0)' : ''}`
+  return {
+    title: play.kind === 'copy' ? 'Face down' : name,
+    detail: `${who} — ${play.kind}`,
+  }
+}
+
+function PlayedCard({
+  play,
+  zeroed,
+  flashing,
+}: {
+  play: RoundPlay
+  zeroed: boolean
+  flashing: boolean
+}): JSX.Element {
+  // Held per card, so a card cleared from under the pointer at round end takes its preview along.
+  const [at, setAt] = useState<DOMRect | null>(null)
+  const faceDown = play.kind === 'copy'
+  return (
+    <div
+      className={`slot-card${flashing ? ' evt-flash' : ''}`}
+      style={{ borderColor: colorOf(play.faction) }}
+      onMouseEnter={(e) => setAt(e.currentTarget.getBoundingClientRect())}
+      onMouseLeave={() => setAt(null)}
+    >
+      {/* Card and token share one rotated frame, so the token sits on the card in
+          its own coordinates — the 0 lands over the printed number. */}
+      <div className="slot-card-rot">
+        {faceDown ? (
+          <img className="cardface" src={actionBack()} alt="face down" />
+        ) : (
+          <CardFace cardId={play.cardId} />
+        )}
+        {zeroed ? (
+          <div className="ambition-token">
+            <span className="at-zero" />
+            <span className="at-text">
+              Ambition
+              <br />
+              Declared
+            </span>
+          </div>
+        ) : null}
+      </div>
+      <span className="slot-tag" style={{ background: colorOf(play.faction) }}>
+        {play.kind}
+      </span>
+      {at === null ? null : (
+        <CardPreview
+          src={faceDown ? actionBack() : actionArt(play.cardId)}
+          at={at}
+          caption={playedCaption(play, zeroed, store.nameOf(play.faction))}
+        />
+      )}
     </div>
   )
 }

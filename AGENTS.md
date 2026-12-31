@@ -40,6 +40,9 @@ card-placed cities. The third item there — the win tie-break — was fixed in 
 
 No retention sweep exists for old games.
 
+**Arena runs are long:** one 4-player gate needs about 1,600 games, 4 to 5 hours on 14 cores. Before starting anything
+over an hour, give Brian the wall-clock time and offer to ship a clear win while the rest runs.
+
 Upstream merges use `git merge upstream/main` (kept additive in packages/engine, packages/server,
 apps/web). `willhaywood/open-arcs` squash-merges, so its stale side branches read as "ahead" of
 `main` while their content is already in it — check the content, not the commit ids. Read the

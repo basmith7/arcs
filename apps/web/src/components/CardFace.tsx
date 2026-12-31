@@ -17,6 +17,15 @@ const SUIT_ABBR: Record<Suit, string> = {
   Mobilization: 'MOB',
 }
 
+/** Where an action card's art lives, at the size it is looked at rather than read. */
+export function actionArt(cardId: string): string {
+  const card = parseCardId(cardId)
+  return smallArt(`game-assets/action/${card.suit.toLowerCase()}-${card.strength}.webp`)
+}
+
+/** The back of an action card: what a Copy shows the table. */
+export const actionBack = (): string => smallArt('game-assets/action/card-back.webp')
+
 /**
  * A single action card. Uses the real component art from the local asset mirror when it
  * loads, and falls back to a clean drawn card (suit color, number, pips) otherwise — so the
@@ -25,7 +34,7 @@ const SUIT_ABBR: Record<Suit, string> = {
 export function CardFace({ cardId }: { cardId: string }): JSX.Element {
   const card = parseCardId(cardId)
   const [broken, setBroken] = useState(false)
-  const src = smallArt(`game-assets/action/${card.suit.toLowerCase()}-${card.strength}.webp`)
+  const src = actionArt(cardId)
 
   if (broken) {
     return (

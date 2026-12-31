@@ -38,6 +38,7 @@ import { lastTurn, parseLog, systemsIn } from '../log-format.js'
 import type { CardRef, LogItem, LogPart } from '../log-format.js'
 import { store } from '../store.js'
 import { colorOf } from '../theme.js'
+import { CardPreview } from './CardPreview.js'
 import { CardZoom } from './CardZoom.js'
 import { LeaderCardReader } from './LeaderCardReader.js'
 import { SystemName } from './SystemName.js'
@@ -107,7 +108,7 @@ export function LogPanel({ log, only }: Props): JSX.Element | null {
       {items.map((item, i) => (
         <Row key={i} item={item} onPreview={setPreview} onOpen={setOpen} />
       ))}
-      {preview === null ? null : <CardPreview card={preview.card} at={preview.at} />}
+      {preview === null ? null : <CardPreview src={artOf(preview.card)} at={preview.at} />}
       {open === null ? null : <Reader card={open} onClose={() => setOpen(null)} />}
     </div>
   )
@@ -210,38 +211,6 @@ function Parts({
         )
       })}
     </>
-  )
-}
-
-/** How wide the floated art is, in px. Kept in step with `.log-preview img` in styles.css. */
-const PREVIEW_W = 240
-const PREVIEW_H = 336
-const GAP = 10
-
-/**
- * The card, floated beside the name.
- *
- * Portalled to `body` and positioned in viewport coordinates, for the reason `CardZoom` documents:
- * the log scrolls and the feed sits inside the board cell, so anything positioned within either
- * would be clipped by it. Fixed positioning also means the art does not move when the log scrolls
- * under it — and the pointer is on the name, so it cannot scroll without leaving.
- *
- * Flipped to whichever side has room, because the log column hugs the right edge of the
- * window: opening rightwards there would put the card mostly off screen.
- */
-function CardPreview({ card, at }: { card: CardRef; at: DOMRect }): JSX.Element {
-  const room = window.innerWidth - at.right
-  const left = room > PREVIEW_W + GAP ? at.right + GAP : Math.max(GAP, at.left - PREVIEW_W - GAP)
-  // Centred on the name, then pulled back inside the window at the top and the bottom.
-  const top = Math.min(
-    Math.max(GAP, at.top + at.height / 2 - PREVIEW_H / 2),
-    Math.max(GAP, window.innerHeight - PREVIEW_H - GAP),
-  )
-  return createPortal(
-    <div className="log-preview" style={{ left, top }} role="presentation">
-      <img src={artOf(card)} alt="" draggable={false} />
-    </div>,
-    document.body,
   )
 }
 
