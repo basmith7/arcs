@@ -2,6 +2,7 @@
 
 Moved from AGENTS.md on 2026-10-08. Newest first.
 
+- **v0.21.7** no app change: monthly dependency upkeep: ws 8.23.4 (memory-exhaustion and crash fixes for the live game socket), vite 8.4.6, TypeScript 7.1, tsx 4.23.18, wrangler 4.177; React 19 and vitest 5 held (need source and config changes)
 - **v0.21.6** hovering a **played card** (lead, surpass, pivot, copy) stands it up at reading size beside the rail, with its suit and number in words, who played it and how, and "counts as 0" when it declared an ambition; a copy shows only its back. The same float as the log's card names (`CardPreview`), which now also stays clear of the header
 - **v0.21.5** no app change: the image runs on Node 26, the active LTS (`node:26-alpine`); `@types/node` and the esbuild targets follow, and `allowScripts` approves the esbuild and workerd binary installs
 - **v0.21.4** no app change: monthly dependency upkeep (#54): vite 8 with @vitejs/plugin-react 6, esbuild 0.28, TypeScript 7, ws 8.23, wrangler 4.169; React 19 and vitest 5 held (need source changes)
